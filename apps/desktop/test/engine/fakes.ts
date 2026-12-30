@@ -23,10 +23,11 @@ export class FakeEmulator implements Emulator, Memory {
   rom: Uint8Array | null = null;
   /** El archivo que le han dicho que cargue. */
   path: string | null = null;
+  sampleRate = 32768;
   load(rom: Uint8Array | null, path: string): AvInfo {
     this.rom = rom && rom.slice();
     this.path = path;
-    return { fps: 60, sampleRate: 32768, width: 256, height: 384 };
+    return { fps: 60, sampleRate: this.sampleRate, width: 256, height: 384 };
   }
   /** Los fotogramas que se han pedido con imagen. */
   drawn: number[] = [];
@@ -134,11 +135,13 @@ export function romWithCode(code: string): Uint8Array {
   return rom;
 }
 
-export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; system?: Partial<SystemPlugin>; engines?: Plugins['engines']; coreVersion?: string; resolution?: () => { wanted: number; shown: number }; probe?: () => unknown; locale?: Locale } = {}) {
+export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; system?: Partial<SystemPlugin>; engines?: Plugins['engines']; coreVersion?: string; resolution?: () => { wanted: number; shown: number } | null; probe?: () => unknown; locale?: Locale } = {}) {
   let scheduled = 0;
   const emulator = new FakeEmulator();
   const storage = new FakeStorage();
   const posted: FromEngine[] = [];
+  /** Lo que ha contado para las estadísticas. */
+  const problems: unknown[][] = [];
   /** Las veces que se ha leído la ROM entera. */
   let wholeReads = 0;
   let now = 0;
@@ -154,6 +157,7 @@ export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; syst
     resolution: opts.resolution,
     locale: opts.locale ?? 'es',
     probe: opts.probe,
+    problem: (...args) => void problems.push(args),
     now: () => now,
     schedule: () => (scheduled++, () => {}), // el bucle se mueve a mano con step()
   });
@@ -163,6 +167,7 @@ export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; syst
     emulator,
     storage,
     posted,
+    problems,
     advance,
     scheduled: () => scheduled,
     wholeReads: () => wholeReads,

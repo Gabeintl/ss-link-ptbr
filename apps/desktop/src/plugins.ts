@@ -1,11 +1,13 @@
 // Raíz de composición (ADR 0002): la lista fija de plugins de la app de escritorio (lógica, en el motor).
 import type { Plugins } from '@ss-link/core';
+import { gen3Engine } from '@ss-link/engine-pokemon-gen3';
 import { gen4Engine } from '@ss-link/engine-pokemon-gen4';
 import { gen5Engine } from '@ss-link/engine-pokemon-gen5';
 import { gen6Engine } from '@ss-link/engine-pokemon-gen6';
 import { pokemonFamily } from '@ss-link/family-pokemon';
 import { statusPanelLogic } from '@ss-link/feature-status-panel/logic';
 import { n3dsSystem } from '@ss-link/system-3ds';
+import { gbaSystem } from '@ss-link/system-gba';
 import { ndsSystem } from '@ss-link/system-nds';
 import { friendPanelLogic } from '@ss-link/feature-friend-panel/logic';
 import { encounterPanelLogic } from '@ss-link/feature-encounter-panel/logic';
@@ -18,9 +20,9 @@ import { rematchLogic } from '@ss-link/feature-rematch/logic';
 import { instantTextLogic } from '@ss-link/feature-instant-text/logic';
 
 export const plugins: Plugins = {
-  systems: [ndsSystem, n3dsSystem],
+  systems: [ndsSystem, n3dsSystem, gbaSystem],
   families: [pokemonFamily],
-  engines: [gen4Engine, gen5Engine, gen6Engine],
+  engines: [gen4Engine, gen5Engine, gen6Engine, gen3Engine],
   features: [statusPanelLogic, friendPanelLogic, friendsOnMapLogic, encounterPanelLogic, expShareLogic, wildPanelLogic, itemPanelLogic, repelLogic, instantTextLogic, rematchLogic],
 };
 

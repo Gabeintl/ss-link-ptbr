@@ -39,8 +39,8 @@ export interface EmulatorOptions extends VideoOptions {
 }
 
 /** Null si no hace falta OpenGL, el núcleo no lo usa o este equipo no puede: entonces, a la resolución de la consola. */
-function hardwareFor({ hiddenGl }: CoreProfile, { resolution = 1, openGl = () => new HiddenGl() }: VideoOptions): HardwareRender | null {
-  if (resolution === 1 || !hiddenGl) return null;
+function hardwareFor({ upscaling }: CoreProfile, { resolution = 1, openGl = () => new HiddenGl() }: VideoOptions): HardwareRender | null {
+  if (resolution === 1 || upscaling !== 'our-gl') return null;
   try {
     return openGl();
   } catch (err) {
@@ -78,15 +78,25 @@ export class LibretroEmulator implements Emulator, Memory {
       video: (rgba, width, height) => this.videoCb({ rgba, width, height }),
       audio: (samples) => this.audioCb(samples),
       input: (port, device, index, id) => inputValue(this.input, port, device, index, id),
-    }, new CoreOptions(profile.options(this.hardware || !profile.hiddenGl ? (options.resolution ?? 1) : 1)), this.hardware);
+    }, new CoreOptions(profile.options(this.resolutionWith(!!this.hardware))), this.hardware);
     this.clock = profile.clock(this.core);
     this.memory = memoryMap[0] ? profile.memory(this.core, memoryMap[0]) : null;
     this.save = profile.save(this.core, dirs.save);
   }
 
-  /** Cuántas veces la resolución de la consola tiene la imagen de verdad: 1 si este equipo no puede con la pedida. Vale con el juego cargado. */
+  /** Cuántas veces la resolución de la consola tiene la imagen de verdad: 1 si este equipo o el núcleo no pueden con la pedida. Vale con el juego cargado. */
   get resolution(): number {
-    return this.hardware?.active || !this.profile.hiddenGl ? (this.options.resolution ?? 1) : 1;
+    return this.resolutionWith(!!this.hardware?.active);
+  }
+
+  /** ¿Sabe este núcleo dibujar a más resolución que la consola? Que este equipo pueda es otra cosa: lo dice `resolution`. */
+  get canUpscale(): boolean {
+    return this.profile.upscaling !== 'none';
+  }
+
+  private resolutionWith(ourGl: boolean): number {
+    const { upscaling } = this.profile;
+    return upscaling === 'own' || (upscaling === 'our-gl' && ourGl) ? (this.options.resolution ?? 1) : 1;
   }
 
   /** Nombre y versión del núcleo («melonDS DS 1.4.0»): va en cada estado de guardado, para diagnosticar. */
@@ -131,18 +141,20 @@ export class LibretroEmulator implements Emulator, Memory {
     return this.loaded ? this.save.write(data) : false;
   }
 
-  /** El estado del núcleo, sellado: melonDS no comprueba lo que se le da a cargar. */
+  /** El estado del núcleo, con la partida si él no la repone, y sellado: melonDS no comprueba lo que se le da a cargar. */
   saveState(): Uint8Array | null {
     const state = this.loaded ? this.core.serialize() : null;
-    return state && seal(state);
+    return state && seal(this.save.addToState?.(state) ?? state);
   }
 
   /** Un estado dañado no llega al núcleo, que podría aceptarlo o quedarse colgado. */
   loadState(data: Uint8Array): boolean {
-    const state = this.loaded ? unseal(data) : null;
-    if (!state) return false;
+    const whole = this.loaded ? unseal(data) : null;
+    if (!whole) return false;
+    const parts = this.save.fromState ? this.save.fromState(whole) : { state: whole, restore: () => true };
+    if (!parts) return false;
     this.memory?.changed();
-    return this.core.unserialize(state);
+    return this.core.unserialize(parts.state) && parts.restore();
   }
 
   setClockHour(hour: number | null): void {

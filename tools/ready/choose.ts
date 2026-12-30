@@ -11,7 +11,21 @@ const [HG, PT, DP, BW] = ['IPGS', 'CPUS', 'ADAS', 'IRBS'];
 /** Pokémon Y, con la partida en español, y X, en inglés: los dos juegos de 3DS. */
 const [Y, X] = ['EK2A', 'EKJA'];
 
+/** Pokémon Esmeralda, en español y en inglés: la GBA. */
+const EMERALD = ['BPES', 'BPEE'];
+
 const on = (code: string, ...names: string[]) => names.map((name) => `${code}:${name}`);
+
+const GBA = EMERALD.flatMap((code) => on(code, 'gba', 'partida-gba', 'estados-gba', 'hora-gba'));
+
+/** La partida, los estados y la hora, con el motor de la app. */
+const GBA_APP = EMERALD.flatMap((code) => on(code, 'partida-gba', 'estados-gba', 'hora-gba'));
+
+/** El sonido con el juego acelerado: la música del título. */
+const GBA_SOUND = EMERALD.flatMap((code) => on(code, 'sonido-gba'));
+
+/** Lo que lee el motor de Esmeralda, jugando desde cero. */
+const EMERALD_ENGINE = EMERALD.flatMap((code) => on(code, 'equipo-gba'));
 
 /** Lo principal de cada juego, para lo que lo toca todo. */
 const GENERAL = {
@@ -21,7 +35,7 @@ const GENERAL = {
   [BW]: on(BW, 'ganar', 'salvaje', 'sala', 'story', 'saves', 'names'),
 };
 const GEN4 = [...GENERAL[HG], ...on(PT, 'ganar', 'saves')];
-export const WIDE: readonly string[] = [...on(HG, 'ganar', 'sala', 'salvaje', 'overworld', 'saves'), ...on(PT, 'ganar'), ...on(BW, 'ganar', 'sala', 'saves'), ...on(Y, 'n3ds')];
+export const WIDE: readonly string[] = [...on(HG, 'ganar', 'sala', 'salvaje', 'overworld', 'saves'), ...on(PT, 'ganar'), ...on(BW, 'ganar', 'sala', 'saves'), ...on(Y, 'n3ds'), ...on('BPES', 'equipo-gba')];
 
 const LOOK = {
   app: 'Cambia algo que se ve en la app: míralo con `pnpm --filter @ss-link/tools app` (docs/probar-la-app.md).',
@@ -51,10 +65,12 @@ const RULES: Rule[] = [
   // Lo que no llega al juego.
   { files: /\.md$|\.test\.[a-z]+$|(^|\/)(test|fixtures)\/|^docs\/|^\.|^apps\/site\/|^apps\/rooms-server\/wrangler/ },
   { files: /^tools\/core\/.*\.test\./ },
-  { files: /^(tools\/core\/|scripts\/fetch-core)/, tests: [...WIDE, ...on(HG, 'states')], look: LOOK.core },
+  { files: /^tools\/core\/mgba\//, tests: [...GBA, ...GBA_SOUND], look: LOOK.core },
+  { files: /^(tools\/core\/|scripts\/fetch-core)/, tests: [...WIDE, ...on(HG, 'states'), ...GBA], look: LOOK.core },
   { files: /^tools\/((adr|app|chains|coop|harness|layers|ready|release|scaffold|scan)\b|[^/]+\.json$|vitest)/ },
 
   { files: /^(tools\/battle\/xy|packages\/engines\/pokemon-gen6\/src\/battle)\./, tests: [...on(Y, 'battle-xy'), ...on(X, 'battle-xy')] },
+  { files: /^tools\/overworld\/gba\./, tests: EMERALD_ENGINE },
   { files: /^(tools\/overworld\/xy\.|packages\/systems\/3ds\/src\/(camera|heap)\.)/, tests: [...on(Y, 'overworld-xy'), ...on(X, 'overworld-xy')] },
   { files: /^packages\/engines\/pokemon-gen6\/src\/overworld\//, tests: [...on(Y, 'overworld-xy', 'aids-xy'), ...on(X, 'overworld-xy', 'aids-xy')] },
 
@@ -73,7 +89,7 @@ const RULES: Rule[] = [
   { files: /^tools\/names\//, tests: on(HG, 'names') },
   { files: /^tools\/overworld\//, tests: [...on(HG, 'overworld'), ...on(Y, 'overworld-xy')] },
   { files: /^tools\/rematch\//, tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(BW, 'revancha')] },
-  { files: /^tools\/sprites\//, tests: [...on(HG, 'sprites'), ...on(Y, 'n3ds')] },
+  { files: /^tools\/sprites\//, tests: [...on(HG, 'sprites'), ...on(Y, 'n3ds'), ...EMERALD_ENGINE] },
   { files: /^tools\/n3ds\//, tests: on(Y, 'n3ds') },
   { files: /^tools\/states\//, tests: on(HG, 'states') },
   { files: /^tools\/story\/scenes/, look: LOOK.scenes },
@@ -81,8 +97,13 @@ const RULES: Rule[] = [
   { files: /^tools\/story\/cli\./, tests: [...on(HG, 'story'), ...on(Y, 'story-xy'), ...on(X, 'story-xy')] },
   { files: /^tools\/story\//, tests: on(HG, 'story', 'saves') },
   { files: /^tools\/wild\//, tests: on(HG, 'wild') },
-  { files: /^tools\/sound\//, look: LOOK.sound },
-  { files: /^tools\/(free-memory|headless)\//, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
+  { files: /^(tools\/sound|packages\/systems\/gba\/src\/sound-pacing\.)/, tests: GBA_SOUND, look: LOOK.sound },
+  { files: /^(tools\/gba-save\/|tools\/headless\/plan-esmeralda|packages\/systems\/gba\/|packages\/adapters\/libretro-desktop\/src\/mgba)/, tests: GBA },
+  { files: /^tools\/headless\//, tests: GBA, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
+  { files: /^tools\/free-memory\//, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
+
+  // 3.ª generación.
+  { files: /^(tools\/emerald|packages\/engines\/pokemon-gen3|packages\/families\/pokemon\/src\/gen3)\//, tests: EMERALD_ENGINE },
 
   // 4.ª generación.
   { files: at(GEN4_SRC, '(rematch/|games/[^/]+/rematch|testing/rematch)'), tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(PT, 'revancha', 'revancha-mas'), ...on(DP, 'revancha', 'revancha-mas')], look: LOOK.leaders },
@@ -141,19 +162,19 @@ const RULES: Rule[] = [
   { files: /^packages\/families\/pokemon\/src\/exp\./, tests: [...on(HG, 'reparto', 'ganar'), ...on(BW, 'reparto'), ...on(Y, 'reparto-xy', 'tope-xy')] },
   { files: /^packages\/features\/[^/]+\/src\/(ui|desktop)\//, look: LOOK.app },
   { files: /^packages\/features\/friend-panel\//, tests: [...on(HG, 'sala', 'sala-corte', 'sala-salvaje', 'sala-liga', 'solo-app'), ...on(BW, 'sala')], look: LOOK.app },
-  { files: /^packages\/features\/friends-on-map\//, tests: [...on(HG, 'overworld', 'sala'), ...on(Y, 'overworld-xy')], look: LOOK.app },
+  { files: /^packages\/features\/friends-on-map\//, tests: [...on(HG, 'overworld', 'sala'), ...on(Y, 'overworld-xy'), ...on('BPES', 'equipo-gba')], look: LOOK.app },
   { files: /^packages\/features\/encounter-panel\//, tests: on(HG, 'battle'), look: LOOK.app },
   { files: /^packages\/features\//, look: LOOK.app },
   { files: /^packages\/adapters\/storage-fs\//, tests: on(HG, 'states') },
   { files: /^(packages\/adapters\/network-websocket|apps\/rooms-server)\//, tests: on(HG, 'sala', 'sala-corte') },
   { files: /^packages\/adapters\/ui-bridge-electron\//, look: LOOK.app },
-  { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states')] },
+  { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states'), ...GBA] },
   // Lo que usa el mapa y además lo demás.
   { files: /^packages\/(engines\/pokemon-gen6\/(versions\/|src\/(game|readers|rom-files)\.)|systems\/3ds\/src\/(game-call|code-hooks|own-memory|arm-asm|arm-finder|program)\.)/, tests: [...on(Y, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy', 'tope-xy', 'pareja-xy'), ...on(X, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy', 'tope-xy', 'pareja-xy')] },
   { files: /^packages\/engines\/pokemon-gen6\/src\/(map-file|wild\/(special|table))\./, tests: [...on(Y, 'n3ds', 'aids-xy'), ...on(X, 'n3ds', 'aids-xy')] },
   { files: /^packages\/(systems\/3ds|engines\/pokemon-gen6|families\/pokemon\/src\/gen6)\//, tests: [...on(Y, 'n3ds'), ...on(X, 'n3ds')] },
-  { files: /^apps\/desktop\/src\/engine\/sound/, look: LOOK.sound },
-  { files: /^apps\/desktop\/src\/engine\//, tests: on(HG, 'states'), look: LOOK.app },
+  { files: /^apps\/desktop\/src\/engine\/sound/, tests: GBA_SOUND, look: LOOK.sound },
+  { files: /^apps\/desktop\/src\/engine\//, tests: [...on(HG, 'states'), ...GBA_APP], look: LOOK.app },
   { files: /^apps\/desktop\/src\/plugins\.ts$/, tests: WIDE },
   { files: /^apps\/desktop\//, look: LOOK.app },
   { files: /^(packages|pnpm-lock\.yaml|tools)/, tests: WIDE },

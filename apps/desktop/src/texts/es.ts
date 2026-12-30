@@ -15,6 +15,7 @@ export const es = {
     white: 'Pokémon Blanco',
     x: 'Pokémon X',
     y: 'Pokémon Y',
+    emerald: 'Pokémon Esmeralda',
   },
   versions: {
     'diamond-es': 'Pokémon Edición Diamante (España)',
@@ -24,9 +25,12 @@ export const es = {
     'platinum-es': 'Pokémon Edición Platino (España)',
     'soul-silver-es': 'Pokémon Edición Plata SoulSilver (España)',
     'black-es': 'Pokémon Edición Negra (España)',
+    'white-en': 'Pokémon White (EE. UU. y Europa, inglés)',
     'white-es': 'Pokémon Edición Blanca (España)',
     'x-eu': 'Pokémon X (Europa)',
     'y-eu': 'Pokémon Y (Europa)',
+    'emerald-es': 'Pokémon Edición Esmeralda (España)',
+    'emerald-en': 'Pokémon Emerald (EE. UU., inglés)',
   },
   unverifiedVersion: (version: string) => `${version} (no verificada)`,
 
@@ -170,6 +174,7 @@ export const es = {
     speedKeys: 'Teclas , y .',
     time: 'Hora del juego',
     timeHint: 'Cambia la hora, no la fecha',
+    clockSetInGame: 'Algunos juegos cuentan desde la hora que pusiste en su reloj: si no era la real, no coincidirá.',
     yourClock: 'La de tu reloj',
     times: { morning: 'Mañana', day: 'Día', evening: 'Tarde', night: 'Noche' },
     volume: 'Volumen',
@@ -213,7 +218,7 @@ export const es = {
     systemLanguage: 'Como el sistema',
     languageNextTime: 'Los avisos del juego abierto cambiarán la próxima vez que abras un juego.',
     theme: 'Tema',
-    themes: { night: 'Noche', silver: 'Plata', coal: 'Carbón', forest: 'Bosque', grape: 'Uva', paper: 'Papel', sky: 'Cielo' },
+    themes: { night: 'Noche', silver: 'Plata', coal: 'Carbón', forest: 'Bosque', grape: 'Uva', paper: 'Papel', sky: 'Cielo', 'high-contrast': 'Alto contraste' },
     column: 'Columna',
     showColumn: 'Mostrar la columna',
     hint: 'Cada panel sale cuando tiene algo que enseñar. Las preguntas de pareja salen aunque ocultes la sala.',
@@ -321,7 +326,7 @@ export const es = {
     copyFailed: 'No se ha podido copiar',
     report: 'Avisar de un fallo en Discord',
     usage:
-      'Cada vez que abres un juego, ss-link envía un aviso anónimo para saber cuánta gente juega: qué juego es, la versión de la app y si es el primero del día. No lleva tu nombre, tu IP no se guarda y no incluye nada de tu ROM ni de tu partida.',
+      'ss-link envía avisos anónimos para saber cuánta gente juega y qué falla. Al abrir un juego: cuál es, la versión de la app y si es el primero del día. Si algo va mal: el error y en qué parte de la app, o qué no funciona, con el juego y la versión. No llevan tu nombre, tu IP no se guarda, y no incluyen tus archivos, tu ROM ni tu partida.',
     version: 'Versión de la app',
     unknown: 'Desconocida',
     game: 'Juego',
@@ -396,12 +401,16 @@ export const es = {
   /** El proceso principal: los diálogos del sistema y lo que falla al elegir o abrir una ROM. */
   library: {
     chooseRom: 'Elige tu ROM',
-    rom: 'ROM de Nintendo DS o 3DS',
+    rom: 'ROM de Nintendo DS, 3DS o Game Boy Advance',
     noList: 'Falta la lista de ROMs',
     damagedList: 'Lista de ROMs dañada',
     damagedEntry: 'Entrada dañada en rom-library.json',
     listNotSaved: (why: string) => `No se pudo guardar rom-library.json: ${why}`,
     unsupported: 'Este juego no es compatible. Elige una ROM de la lista.',
+    /** De una consola con un solo juego. */
+    onlyGame: (console: string, game: string) => `Este juego no es compatible. De ${console}, por ahora solo funciona ${game}.`,
+    /** Un hack que cambia el programa del juego. */
+    modified: (game: string) => `Esta ROM es una versión modificada de ${game} que ss-link no sabe leer. Prueba con el juego original.`,
     notMissing: 'Solo se puede localizar una ROM ausente',
     pathTaken: 'Esa ruta ya pertenece a otra ROM',
     fileChanged: 'El archivo ha cambiado',

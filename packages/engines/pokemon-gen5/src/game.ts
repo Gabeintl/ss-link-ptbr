@@ -109,8 +109,6 @@ export const program = {
     effects: hex(bw.map.effects, 'map.effects'),
     camera: hex(bw.fieldCamera, 'fieldCamera'),
     kind: hex(bw.map.kind, 'map.kind'),
-    /** Los botones que se están pulsando. No está en nada: su sitio es fijo. */
-    held: hex(bw.map.held, 'map.held'),
     /** Dónde apunta el sistema de la consola el principio y el final de la memoria que el juego no usa. */
     freeFrom: hex(bw.map.freeFrom, 'map.freeFrom'),
     freeTo: hex(bw.map.freeTo, 'map.freeTo'),
@@ -124,6 +122,8 @@ export const program = {
   archives: bw.archives,
   /** Los archivos de guiones de los objetos del suelo y de los ocultos, los guiones comunes que dan uno, el que además lo apunta con la marca que recibe (`giveOnce`) y cuántas marcas hay. */
   items: bw.items,
+  /** El archivo de los guiones comunes de los entrenadores, en `scripts`. */
+  trainerScripts: bw.trainerScripts,
   /** Cada lista de textos: su archivo en `messages` y cuántos lleva. */
   texts: bw.texts,
   icons: {

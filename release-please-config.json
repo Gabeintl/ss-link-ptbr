@@ -32,6 +32,8 @@
         "tools/battle",
         "tools/coop",
         "tools/duo-battle",
+        "tools/emerald",
+        "tools/gba-save",
         "tools/harness",
         "tools/free-memory",
         "tools/headless",
@@ -49,8 +51,7 @@
         "tools/sprites",
         "tools/states",
         "tools/stats",
-        "tools/story",
-        "videos"
+        "tools/story"
       ]
     }
   }

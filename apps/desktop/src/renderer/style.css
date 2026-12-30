@@ -188,6 +188,98 @@
   --type-fairy: #f5a8d1;
 }
 
+[data-theme='high-contrast'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --panel: #000000;
+  --well: #000000;
+  --line: #ffffff;
+  --border: #ffffff;
+  --control: #000000;
+  --control-hover: #262626;
+  --hover: #262626;
+  --text: #ffffff;
+  --muted: #ffffff;
+  --accent: #ffff00;
+  --on-accent: #000000;
+  --disabled: #ffffff;
+  --warn: #ffff00;
+  --iv: #00ffff;
+  --me: #8fb8ff;
+  --up: #ffb3b3;
+  --down: #99ccff;
+  --error-bg: #000000;
+  --error-text: #ffffff;
+  --info-bg: #000000;
+  --note-bg: #000000;
+  --note-text: #ffffff;
+  --picked: #003880;
+  --track: #5e5e5e;
+  --ball-red: #ff6666;
+  --ball-white: #ffffff;
+  --nurse: #ff66cc;
+  --nurse-glow: #ffffff;
+  --hp-good: #66ff66;
+  --hp-low: #ffff00;
+  --hp-danger: #ff9999;
+}
+
+/* Aquí todos los fondos son negros: lo que en los demás temas separa el fondo, en este lo separa un borde. */
+[data-theme='high-contrast'] :is(button, input:not([type='radio'], [type='checkbox']), select, .modal, .popover, .mon-card,
+  .home-panel, .update, .error, [role='alert'], .choices label, .mon-fields label),
+[data-theme='high-contrast'] #side section:not(section section) {
+  border: 1px solid var(--border);
+}
+
+/* Estos botones no tienen fondo: el borde va en la línea entera de la persona y en la carátula, no pegado al texto. */
+[data-theme='high-contrast'] :is(button.person-name, .shelf button) {
+  border: 0;
+}
+
+[data-theme='high-contrast'] button.person-name::after,
+[data-theme='high-contrast'] .game-cover {
+  border: 1px solid var(--border);
+}
+
+/* Lo que no se puede usar se lee igual de bien, así que se distingue por el borde. */
+[data-theme='high-contrast'] :is(button, input, select):disabled,
+[data-theme='high-contrast'] button[aria-disabled='true'] {
+  border-style: dashed;
+}
+
+[data-theme='high-contrast'] .settings input[type='checkbox']:disabled {
+  outline: 1px dashed var(--border);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+[data-theme='high-contrast'] .heal-button[aria-disabled='true'] .heal-mark {
+  opacity: 1;
+}
+
+/* El borde transparente que separa la flecha se queda: el que se ve va por fuera. */
+[data-theme='high-contrast'] select:not(:disabled) {
+  border-color: transparent;
+  border-right-width: 8px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+[data-theme='high-contrast'] #side .room-code {
+  padding: 5px 8px;
+}
+
+/* Un píxel menos, el del borde: ahí todo cabe justo. */
+[data-theme='high-contrast'] :is(.toolbar, .menu) > button {
+  padding: 0 8px;
+}
+
+[data-theme='high-contrast'] :is(.slots button[aria-pressed='true'], .mini-mon.active,
+  [role='tab'][aria-selected='true'], .mon-fields label:has(:checked), .mon-card-tabs button[aria-pressed='true'],
+  .choices label:has(:checked), .rom-option[aria-pressed='true'],
+  .wild-mon[data-pinned], .wild-species[data-pinned]) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
@@ -1476,6 +1568,11 @@ button.person-name:focus-visible::after {
   min-width: 42px;
 }
 
+.wild-tiles {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .wild-where {
   grid-column: 1 / -1;
   grid-row: 2;
@@ -1675,7 +1772,8 @@ button.person-name:focus-visible::after {
   text-decoration: line-through;
 }
 
-.item-name-hidden {
+.item-name-hidden,
+.wild-extra {
   display: flex;
   align-items: center;
   gap: 6px;

@@ -32,6 +32,7 @@ beforeEach(() => {
     openUpdateNews: async () => {},
     openDiscord: async () => {},
     restartToUpdate: async () => {},
+    reportFailure: () => {},
   };
   window.sslink = api;
 });
@@ -264,6 +265,40 @@ describe('pantallas', () => {
     press('KeyI');
     expect(e.sent('input').at(-1)).toMatchObject({ state: { buttons: 0, stick: { x: 0, y: -0x7fff } } });
     expect(canvases().map((c) => [c.width, c.height])).toEqual([[400, 240], [320, 240]]);
+  });
+
+  test('si el reloj se pone dentro del juego, Opciones avisa de que la hora puede no coincidir; si no, no', async () => {
+    await playing(sessionOf({ clockSetInGame: true }));
+    openOptions();
+    expect(screen.getByText(/la hora que pusiste en su reloj/)).toBeTruthy();
+    cleanup();
+    await playing(sessionOf({}));
+    openOptions();
+    expect(screen.queryByText(/la hora que pusiste en su reloj/)).toBeNull();
+  });
+
+  test('a una consola sin X ni Y no le llegan', async () => {
+    const e = await playing(sessionOf({ withoutXY: true }));
+    press('KeyS');
+    press('KeyX');
+    expect(e.sent('input').map((m) => (m.state as { buttons: number }).buttons)).toEqual([1 << 8]); // solo la A
+  });
+
+  test('con una consola de una pantalla y sin X ni Y, Controles no los enseña', async () => {
+    await playing(sessionOf({ withoutXY: true, screens: [{ x: 0, y: 0, width: 240, height: 160, touch: false }] }));
+    openOptions();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Controles' }));
+    const rows = screen.getAllByRole('rowheader').map((r) => r.textContent);
+    expect(rows).toContain('A');
+    for (const name of ['X', 'Y', 'Intercambiar pantallas']) expect(rows).not.toContain(name);
+  });
+
+  test('con una sola pantalla, el atajo de intercambiarlas no cambia lo elegido para las demás consolas', async () => {
+    await playing(sessionOf({ screens: [{ x: 0, y: 0, width: 240, height: 160, touch: false }] }));
+    const before = window.localStorage.getItem('sslink.player');
+    press('KeyE');
+    expect(window.localStorage.getItem('sslink.player')).toBe(before);
   });
 
   test('una consola de una pantalla no ofrece disposiciones', async () => {
@@ -757,6 +792,13 @@ describe('resolución (ADR 0070)', () => {
     pick('1×');
     expect(cannot()).toBeNull();
     expect(later()).toBeNull();
+  });
+
+  test('con una consola que no la puede subir, no se ofrece; lo demás de Vídeo, sí', async () => {
+    await playing(sessionOf({ resolution: null }));
+    openVideo();
+    expect(screen.queryByRole('radio', { name: '2×' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'xBRZ' })).toBeTruthy();
   });
 });
 

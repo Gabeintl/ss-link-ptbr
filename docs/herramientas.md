@@ -25,6 +25,12 @@ Con una ROM de **3DS**, la partida es el archivo `main` de su carpeta, `touch` v
 pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.3ds" copia-de-main salida tools/headless/plan-xy.json --leer=0x005E9E90:4
 ```
 
+Con una ROM de **GBA** se puede empezar de cero, con un guion en vez de la copia. El motor aún no sabe si el personaje responde ni si hay un combate, así que el plan espera valores de la memoria (`mem:`, más abajo) o `position`. `plan-esmeralda.json` llega a Villa Raíz con las dos versiones, y `--leer` sigue el puntero de `gSaveBlock1Ptr`: X, Y (dos bytes cada una), grupo de mapas y mapa.
+
+```bash
+pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.gba" - salida tools/headless/plan-esmeralda.json "--leer=[0x03005D8C]:6"
+```
+
 Para comprobar las copias de la Ruta 2 (`EKJA.sav` y `EK2A.sav`), usa `tools/headless/plan-ruta2-xy.json` en la misma orden. Las capturas muestran al personaje en la hierba, la Pokédex de Kalos Centro con dos capturados y la mochila con nueve Poké Balls. El plan cierra el aviso de amigos del primer arranque. Para preparar partidas más avanzadas, sigue jugando sobre la copia y guarda desde el menú antes de usar `save`. Para leer el combate usa `battle` como se indica más abajo.
 
 Si quedan muchos candidatos, añade más pasos al plan o di el valor que esperas.
@@ -73,7 +79,7 @@ Lo que tarda el juego en llegar a un sitio cambia con la partida y el idioma, y 
 ]
 ```
 
-- **Condiciones**: `position` (hay una posición, aunque el personaje no responda), `map` (el personaje está en el mapa y responde: sin diálogos, menús ni puertas), `map:33` (en ese mapa), `other-map` (en uno distinto del de ahora), `at:33,120,45` (mapa y casilla), `battle` y `battle-end`.
+- **Condiciones**: `position` (hay una posición, aunque el personaje no responda), `map` (el personaje está en el mapa y responde: sin diálogos, menús ni puertas), `map:33` (en ese mapa), `other-map` (en uno distinto del de ahora), `at:33,120,45` (mapa y casilla), `battle` y `battle-end`. Solo en `headless`, y sin necesitar motor: `mem:0x03005D8C:2=0A09` (esos dos bytes, en ese orden) y `mem:[0x03005D8C]+4:2=0009` (los que hay a 4 de donde apunta ese puntero).
 - **`press`** es opcional y se repite mientras espera. La coma alterna (`LEFT,RIGHT`, para pasear por la hierba) y `+` pulsa a la vez (`B+LEFT`). En cuanto se cumple la condición deja de pulsar. `frames` (6, o 24 al andar) y `after` (20) son lo que dura cada pulsación y su pausa.
 - **`max`** (3600, un minuto de juego) corta la espera: la herramienta falla y deja una captura `parado-<paso>` con lo que lee el motor.
 
@@ -129,8 +135,47 @@ pnpm ready --only IPGS:tope,CPUS:sala     # solo esas pruebas con el juego, sin 
 - **Qué se prueba con cada archivo** está en `tools/ready/choose.ts`. El código que ninguna regla conoce pasa las pruebas generales. Si añades una parte nueva al motor, o un caso que la cubra, pon ahí su regla. Una prueba solo entra si pasa en `main`.
 - **Las partidas son fijas**: `.pruebas/fijas/<código del juego>.sav`, en el clon principal, que no va al repositorio (`IPGS`, `CPUS`, `ADAS`, `IRBS` y, de 3DS, `EK2A` y `EKJA`, que son su archivo `main`). No uses la que estás jugando: cambia cada día, y con ella el resultado. Vale cualquiera pasada la introducción con la que pasen las pruebas.
 - **Las ROMs** se buscan por el código de su cabecera en `.pruebas/roms`, en Descargas y en la carpeta que diga `SS_LINK_ROMS`.
+- **La GBA** no usa partida fija: `gba` empieza una nueva y falla si no llega a Villa Raíz, `partida-gba` guarda en ella, cierra y la vuelve a abrir, `estados-gba` guarda y carga estados (también uno dañado) y `hora-gba` cambia la hora desde la app y mira la que lee el juego. Las tres últimas están en `tools/gba-save`. `equipo-gba` juega hasta la Ruta 102 («Comprobar Pokémon Esmeralda»).
 - Si a un juego le falta la ROM o la partida, lo dice como «SIN PROBAR» y sigue con lo demás.
 - Si fallan los tipos, los tests o el build, no prueba los juegos: el código va a cambiar.
+
+## La caché de las comprobaciones
+
+`pnpm typecheck` y `pnpm test` se saltan los paquetes que ya pasaron con los mismos archivos (Turborepo, ADR 0004). Los resultados están en `.turbo/` del clon principal y los comparten sus worktrees; se puede borrar cuando quieras.
+
+- **Correrlo todo de verdad**: `pnpm test --force`.
+- **Un solo paquete, sin caché**: `pnpm --filter <paquete> test`, como siempre.
+- **Un test nuevo lee algo de fuera de su paquete** (un documento, un núcleo, otro paquete que no está en sus dependencias): decláralo en `turbo.json`, en los `inputs` de esa tarea (`$TURBO_ROOT$/docs/**`) o, si es otro paquete, en su `dependsOn` (`@ss-link/desktop#transit`). Si falta, el test de `tools/harness/turbo.test.mjs` dice cuál. Los `inputs` no deben abarcar un `node_modules`: la caché no acertaría nunca.
+- **Un test nuevo lee una variable de entorno**: decláralo en el `env` de esa tarea. Turborepo no pasa las que no conoce. Un test avisa si falta una `SSLINK_*`; de las demás no.
+- **«Lo instalado no es lo que dice pnpm-lock.yaml»**: haz `pnpm install`. Sin eso se darían por buenas las dependencias viejas.
+- **No edites archivos mientras corren las comprobaciones**: se puede dar por bueno algo que no se ha probado. Con `--force` se vuelve a probar, y la CI lo corre siempre entero.
+
+## Comprobar Pokémon Esmeralda
+
+`tools/emerald` juega sola desde una partida nueva hasta la Ruta 102, sin ventana: elige a Torchic, gana al rival y consigue la Pokédex. Compara con la memoria del juego la posición que lee el motor, y comprueba que en el equipo esté Torchic, que la Pokédex lo dé por visto y capturado, y que los `usedAt` de los datos sean los de esa ROM. La posición la mira en todos los fotogramas: si alguna vez se leyera el bloque de la partida mientras el juego lo cambia de sitio, saldría un salto. Antes de jugar mira lo que el motor saca de la ROM: que estén todos los nombres, los sitios del camino, las listas por nivel y los iconos (en `iconos.png`, que lleva dibujos del juego: no la subas al repositorio). Al final pone otros equipos en la memoria y busca sus iconos, píxel a píxel, en el menú de equipo. Tarda alrededor de un minuto.
+
+Tras jugar comprueba los combates (`battle.ts`), tres casos a la vez: un entrenador con cuatro Pokémon, uno que lucha en doble y dos que te ven a la vez, y después de cada uno, dos salvajes. En cada fotograma compara a los que `BATTLE` dice que están en el campo, y sus PS, con los datos con los que el juego calcula el combate, y al entrenador, con el texto que lo nombra. Contra el de cuatro, además, cambia de Pokémon con el menú de equipo, que mientras está abierto reordena el tuyo en la memoria. Para los dos primeros cambia a un entrenador por otro en una copia de la ROM, y para el tercero, a dos de sitio en la memoria.
+
+Después, el texto instantáneo (`text.ts`), con un cartel y con un combate a la vez: desde el mismo instante, con la opción y sin ella, los textos tienen que acabar en la misma letra y esperar lo mismo, y con ella, sin fotogramas a medio escribir. Carga cada estado con la opción al revés de como se guardó.
+
+Después, los salvajes (`wild.ts`), contra los que salen de verdad. Cada caso lleva una copia de la partida a otro sitio, como cuando el juego continúa en otro mapa, provoca unos cuantos encuentros y mira que la especie y el nivel de todos estén en lo que dice `WILD_ENCOUNTERS`: una ruta, una cueva, el agua, un brote, el errante, la Cueva Cambiante con otra tabla, la Pirámide y el Pike. En la Ruta 119 pesca en las seis casillas de Feebas de esa partida, donde tiene que picar, y en otra, donde no. Es más o menos otro minuto.
+
+A la vez, los objetos (`items.ts`): en la Ruta 104 coge uno del suelo, uno oculto, un regalo y una baya, mira que `MAP_ITEMS` dé por cogidos esos y ninguno más, y que siga igual al guardar y reabrir la partida.
+
+Con la carpeta ya hecha se puede correr solo una de las dos cosas, y los salvajes también por casos:
+
+```bash
+cd tools && pnpm exec tsx emerald/wild.ts "ruta/a/la.rom.gba" salida [feebas-1 errante …]
+cd tools && pnpm exec tsx emerald/items.ts "ruta/a/la.rom.gba" salida
+```
+
+Para el juego entero:
+
+```bash
+pnpm --filter @ss-link/tools emerald -- "ruta/a/la.rom.gba" salida
+```
+
+Deja en la carpeta tres partidas de prueba para esa versión: `inicial.sav`, recién elegido el inicial; `hierba.sav`, en la hierba de la Ruta 102; y `entrenador.sav`, a la vista de un entrenador que aún no te ha visto. `items.ts` deja otra, `objetos.sav`, en la Ruta 104, con uno de cada clase cogido. Las capturas `ficha-*.png` son para comparar a ojo la naturaleza, la habilidad, los stats y los movimientos con lo que imprime. Para llegar a otro sitio, `player.ts` sabe andar hasta una casilla, cruzar puertas y rutas, hablar, combatir y guardar.
 
 ## Comprobar Pokémon X e Y
 
@@ -200,6 +245,8 @@ pnpm --filter @ss-link/tools overworld -- "ruta/a/la.rom.nds" copia.sav "$TEMP/s
 
 Con una ROM de X o Y y su archivo `main` pasa los suyos (`tools/overworld/xy.ts`): aparecer, andar, correr, Surf y diagonales, hablarle con la A, siete a la vez, menús, estados, la zona de al lado y vuelta, la tienda de Pueblo Acuarela con su tendero, un combate salvaje, y guardar y reabrir. Está hecho para las partidas fijas (`EKJA`, `EK2A`), que empiezan en la Ruta 2: con otra para nada más empezar. Tarda unos 40 segundos.
 
+Con una de Esmeralda y la `inicial.sav` que deja `emerald` pasa los suyos (`tools/overworld/gba.ts`), cinco casos a la vez: `ver` (andar, correr, bici, Surf, siete a la vez, estados y volver de una pantalla), `guardar` (y reabrir), `hablar` (la A ante un amigo, que el jugador quede quieto y se suelte, y ante un vecino con un amigo encima), `mapas` (el de al lado y una casa) y `agua` (Surf, buceo y un charco que refleja). Tarda unos 10 segundos. `emerald` lo pasa también al final.
+
 ## Comprobar los combates en pareja
 
 `tools/duo-battle` abre dos juegos sin ventana, con el motor y el panel de amigos de la app, y lleva a uno hasta un entrenador de la Torre Bellsprout para pelearlo en pareja (ADR 0038). Comprueba ganar, perder, a solas, subir de nivel y evolucionar, que se vaya cualquiera de los dos y, con el servidor de salas local, cortes de conexión. Cada partida tiene que seguir siendo la suya. Nunca escribe en los `.sav`, pero dales **copias**. En Blanco y Negro valen todos menos `sala-salvaje-radar`.
@@ -209,7 +256,7 @@ pnpm --filter @ss-link/tools duo-battle -- "rom A.nds" copiaA.sav ["rom B.nds" c
 pnpm --filter @ss-link/tools duo-battle -- "otra rom.nds" copia.sav --huellas   # ¿encuentra todas las funciones en esta versión?
 ```
 
-Si el entorno aislado de Windows devuelve `spawn EPERM` con `tsx` o `fork`, ejecuta desde la raíz la misma prueba con el compilador de TypeScript en memoria y mensajes en archivos temporales. Sigue habiendo un proceso por consola. Usa una carpeta temporal propia para las copias y las capturas. Esta opción mantiene los permisos del entorno y las restricciones de red.
+Si el entorno aislado de Windows devuelve `spawn EPERM` con `tsx` o `fork`, ejecuta desde la raíz la misma prueba sin `tsx` (Node quita los tipos en el mismo proceso) y mensajes en archivos temporales. Sigue habiendo un proceso por consola. Usa una carpeta temporal propia para las copias y las capturas. Esta opción mantiene los permisos del entorno y las restricciones de red.
 
 ```powershell
 node -r ./tools/duo-battle/isolated.js tools/duo-battle/cli.ts "rom A.nds" copiaA.sav "rom B.nds" copiaB.sav --casos ganar
@@ -257,6 +304,8 @@ El sonido se queda a 1× aunque el juego vaya acelerado (ADR 0021). Para comprob
 ```bash
 pnpm --filter @ss-link/tools sound -- "ruta/a/la.rom.nds" copia.sav salida plan.json 0.5,2,4
 ```
+
+Vale para la DS y la GBA. Con `-` en lugar de la partida, el juego empieza sin ella; también admite un estado del emulador (`.state`), para grabar un combate. Con `--minimo=0.75` falla si alguna velocidad se parece menos que eso: así lo usa `pnpm ready` con la música del título de Esmeralda (`tools/sound/plan-titulo-esmeralda.json`). En la GBA no se llega a 1,00 ni a 1× (ADR 0021).
 
 ## Comprobar los estados de guardado
 

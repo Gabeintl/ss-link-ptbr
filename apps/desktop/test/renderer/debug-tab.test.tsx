@@ -53,6 +53,10 @@ describe('debugInfo', () => {
     expect(debugInfo({ ...nothing, session: { ...game, resolution: { wanted: 2, shown: 1 } } })).toContainEqual(['Resolución', '1× (este equipo no puede con 2×)']);
   });
 
+  test('con una consola que no la puede subir, la resolución es siempre 1×', () => {
+    expect(debugInfo({ ...nothing, session: { ...game, resolution: null } })).toContainEqual(['Resolución', '1×']);
+  });
+
   test.each([
     ['exact', 'Sí, versión comprobada'],
     ['prefix', 'Por el principio de su código: versión sin comprobar'],
@@ -91,8 +95,8 @@ describe('pestaña Diagnóstico', () => {
 });
 
 test.each([
-  ['es', /qué juego es, la versión de la app y si es el primero del día/],
-  ['en', /which game it is, the app version and whether it's the first one that day/],
+  ['es', /cuál es, la versión de la app y si es el primero del día\. Si algo va mal: el error/],
+  ['en', /which one it is, the app version and whether it's the first one that day\. If something goes wrong: the error/],
 ] as const)('cuenta qué envía la app (%s)', (locale, text) => {
   render(<DebugTab onReport={() => {}} locale={locale} info={[]} />);
   expect(screen.getByText(text)).toBeTruthy();

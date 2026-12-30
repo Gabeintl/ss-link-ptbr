@@ -248,6 +248,7 @@ export function App() {
   }, [input, session?.screens]);
 
   useEffect(() => input?.setStick(!!session?.stick), [input, session?.stick]);
+  useEffect(() => input?.setWithoutXY(!!session?.withoutXY), [input, session?.withoutXY]);
 
   // Los controles: se recuerdan y llegan al teclado del juego y a los atajos. Con la ventana abierta, el juego no recibe nada.
   useEffect(() => saveControls(window.localStorage, controls), [controls]);
@@ -292,7 +293,7 @@ export function App() {
       change({ stateSlot: shortcut.slot });
       return client?.send(shortcut);
     }
-    if (shortcut === 'swap') return change(swap({ direction: settings.direction, split: settings.split, swapped: settings.swapped }));
+    if (shortcut === 'swap') return session?.screens.length === 1 ? undefined : change(swap({ direction: settings.direction, split: settings.split, swapped: settings.swapped }));
     const emote = emoteOf(shortcut);
     if (emote !== null) {
       // Los emotes (ADR 0048) son de los amigos en el mapa: sin ellos, la tecla no hace nada.
@@ -455,7 +456,7 @@ export function App() {
         )}
         <Toolbar
           locale={locale}
-          game={session && { label: gameLabel!, path: lastRom ?? '', savedAt: session.savedAt, keepsSound: session.keepsSound }}
+          game={session && { label: gameLabel!, path: lastRom ?? '', savedAt: session.savedAt, keepsSound: session.keepsSound, clockSetInGame: session.clockSetInGame }}
           home={home && (room?.client ? <HomeRoom locale={locale} room={room.client} open={roomForm} onOpen={setRoomForm} /> : <></>)}
           onPick={requestGame}
           settings={settings}
@@ -566,7 +567,7 @@ export function App() {
                 </>
               ),
             },
-            { id: 'video', label: t.settings.tabs.video, content: <VideoTab locale={locale} resolution={settings.resolution} opened={session && session.resolution} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} screens={session?.screens ?? []} onChange={change} /> },
+            { id: 'video', label: t.settings.tabs.video, content: <VideoTab locale={locale} resolution={settings.resolution} opened={session && session.resolution} canUpscale={session?.resolution !== null} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} screens={session?.screens ?? []} onChange={change} /> },
             {
               id: 'controls',
               label: t.settings.tabs.controls,
@@ -577,6 +578,7 @@ export function App() {
                   onChange={setControls}
                   padName={padName}
                   stick={!!session?.stick}
+                  useless={[...(session?.withoutXY ? (['x', 'y'] as const) : []), ...(session?.screens.length === 1 ? (['swap'] as const) : [])]}
                   onPadPress={(cb) => {
                     padPress.current.add(cb);
                     return { dispose: () => padPress.current.delete(cb) };

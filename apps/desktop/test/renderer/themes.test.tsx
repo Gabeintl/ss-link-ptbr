@@ -8,8 +8,8 @@ import { ThemeTab } from '../../src/renderer/ThemeTab';
 
 afterEach(cleanup);
 
-test('hay siete temas, claros y oscuros, y el primero es el de fábrica', () => {
-  expect(THEMES.map((id) => texts.es.look.themes[id])).toEqual(['Noche', 'Plata', 'Carbón', 'Bosque', 'Uva', 'Papel', 'Cielo']);
+test('hay ocho temas, claros y oscuros, y el primero es el de fábrica', () => {
+  expect(THEMES.map((id) => texts.es.look.themes[id])).toEqual(['Noche', 'Plata', 'Carbón', 'Bosque', 'Uva', 'Papel', 'Cielo', 'Alto contraste']);
 });
 
 test('se ve cuál está puesto, y pulsar otro lo elige', () => {
@@ -41,18 +41,64 @@ describe('los colores (style.css)', () => {
 
   test.each(THEMES)('%s define los mismos colores que el de fábrica', (id) => {
     expect(Object.keys(colors('night')).length).toBeGreaterThan(8);
-    expect(Object.keys(colors(id)).sort()).toEqual(Object.keys(colors('night')).sort());
+    if (id === 'high-contrast') {
+      expect(Object.keys(colors('night')).every((key) => Object.hasOwn(colors(id), key))).toBe(true);
+    } else {
+      expect(Object.keys(colors(id)).sort()).toEqual(Object.keys(colors('night')).sort());
+    }
   });
 
   test.each(THEMES)('%s: los textos se leen sobre todos los fondos', (id) => {
     const c = colors(id);
     const mode = c['color-scheme'] as 'light' | 'dark';
-    const texts = { text: c['--text'], muted: c['--muted'], ...Object.fromEntries(['--warn', '--up', '--down', '--error-text', '--me'].map((n) => [n, shared[n][mode]])) };
+    const texts = { text: c['--text'], muted: c['--muted'], ...Object.fromEntries(['--warn', '--up', '--down', '--error-text', '--me'].map((n) => [n, c[n] ?? shared[n][mode]])) };
     for (const [name, text] of Object.entries(texts)) {
       for (const bg of ['--bg', '--panel', '--well']) expect(contrast(text, c[bg]), `${name} sobre ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(c['--text'], c['--control']), 'texto de los botones').toBeGreaterThanOrEqual(4.5);
     expect(contrast(c['--on-accent'], c['--accent']), 'texto del botón principal').toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('alto contraste sobrescribe los colores compartidos', () => {
+    expect(css.indexOf("[data-theme='high-contrast']")).toBeGreaterThan(css.lastIndexOf(':root'));
+  });
+
+  test('alto contraste alcanza al menos 7:1 en textos principales y fondos, y 3:1 en bordes', () => {
+    const c = colors('high-contrast');
+    for (const name of ['--text', '--muted', '--disabled', '--warn', '--iv', '--me', '--up', '--down', '--error-text', '--note-text', '--accent', '--nurse']) {
+      for (const bg of ['--bg', '--panel', '--well']) expect(contrast(c[name], c[bg]), `${name} sobre ${bg}`).toBeGreaterThanOrEqual(7);
+    }
+    for (const bg of ['--bg', '--panel', '--well', '--control']) {
+      expect(contrast(c['--border'], c[bg]), `borde sobre ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrast(c['--text'], c['--picked']), 'texto seleccionado').toBeGreaterThanOrEqual(7);
+    expect(contrast(c['--track'] ?? c['--bg'], c['--panel']), 'fondo de las barras').toBeGreaterThanOrEqual(3);
+    for (const hp of ['--hp-good', '--hp-low', '--hp-danger', '--iv']) expect(contrast(c[hp], c['--track'] ?? c['--bg']), `${hp} sobre la barra`).toBeGreaterThanOrEqual(3);
+  });
+
+  describe('alto contraste no depende del fondo, que es negro en todas partes', () => {
+    /** Las reglas que solo valen con este tema, sin la de sus colores. */
+    const rules = css
+      .split('}')
+      .map((rule) => rule.split('{'))
+      .filter(([selector, body]) => body && /\[data-theme='high-contrast'\]\s/.test(selector));
+    const withRule = (part: string, style: RegExp) => rules.some(([selector, body]) => selector.includes(part) && style.test(body));
+
+    test.each(['.modal', '.popover', '#side section', '.mon-card', '.home-panel', '.update', '.error', "[role='alert']", '.choices label', '.mon-fields label'])('%s tiene borde', (part) => {
+      expect(withRule(part, /border: 1px solid var\(--border\)/)).toBe(true);
+    });
+
+    test('ningún :is() lleva un pseudoelemento: el navegador lo descartaría sin avisar', () => {
+      for (const [selector] of rules) expect(selector).not.toMatch(/:is\([^{]*::[^{]*\)/);
+    });
+
+    test.each([':disabled', "[aria-disabled='true']"])('lo que no se puede usar (%s) no se ve igual que lo demás', (part) => {
+      expect(withRule(part, /border-style: dashed/)).toBe(true);
+    });
+
+    test.each([".mon-card-tabs button[aria-pressed='true']", '.wild-mon[data-pinned]', '.wild-species[data-pinned]'])('se ve cuál está elegido: %s', (part) => {
+      expect(withRule(part, /box-shadow: inset .*var\(--accent\)/)).toBe(true);
+    });
   });
 
   test('el nombre de cada tipo de movimiento se lee sobre su color', () => {

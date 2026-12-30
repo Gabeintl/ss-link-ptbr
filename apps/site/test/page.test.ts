@@ -18,42 +18,46 @@ const INSTALLER = `${REPO}/releases/latest/download/ss-link-Setup.exe`;
 /** Lo que dice cada página. */
 const WORDS = {
   en: {
-    games: ['HeartGold', 'SoulSilver', 'Platinum', 'Diamond', 'Pearl'],
+    games: ['HeartGold', 'SoulSilver', 'Platinum', 'Diamond', 'Pearl', 'Black', 'White', 'X and Y', 'Emerald'],
     otherLanguage: 'another language',
     tested: 'in Spanish or English',
+    everyLanguage: 'It should, except for Emerald, which for now only works in Spanish and English.',
     download: ['Download', 'Download for Windows', 'Download for Windows'],
     send: ['Send to PC', 'Send it to my PC', 'Send it to my PC'],
     anyway: 'Download the installer anyway',
-    install: 'install',
-    anchor: '\n## Install\n',
+    blocked: 'guide/index.html#if-windows-blocks-it',
+    gamesPage: 'games/index.html',
     ways: ['Join the Discord', 'Test your game', 'Translate the app', 'Write code'],
     sections: ['top', 'what-it-does', 'contribute', 'questions'],
     chapters: ['1 See each other on the map', '2 Do you want to join?', '3 Each with your own team', '4 The badge belongs to both of you'],
     followers: 'in HeartGold and SoulSilver, with their Pokémon behind them',
     fans: 'Fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company. No games included.',
     emotes: ['Exclamation', 'Question', 'Heart', 'Smile', 'No', 'Yes', 'Dots', 'Sleepy'],
-    title: 'ss-link: play your DS Pokémon games with friends online',
+    title: 'ss-link: play your DS, 3DS and GBA Pokémon games with friends online',
     description: /^Everyone plays their own game.*for Windows\.$/,
     locale: 'en_US',
+    share: 'share.jpg',
   },
   es: {
-    games: ['HeartGold', 'SoulSilver', 'Platino', 'Diamante', 'Perla'],
+    games: ['HeartGold', 'SoulSilver', 'Platino', 'Diamante', 'Perla', 'Blanco', 'Negro', 'X e Y', 'Esmeralda'],
     otherLanguage: 'otro idioma',
     tested: 'en español o en inglés',
+    everyLanguage: 'Debería, menos Esmeralda, que por ahora solo va en español y en inglés.',
     download: ['Descargar', 'Descargar para Windows', 'Descargar para Windows'],
     send: ['Enviar al PC', 'Envíamelo al PC', 'Envíamelo al PC'],
     anyway: 'Bajar el instalador de todas formas',
-    install: 'instalar',
-    anchor: '<a id="instalar"></a>', // el README está en inglés: el ancla va a mano
+    blocked: 'guia/index.html#si-windows-la-bloquea',
+    gamesPage: 'juegos/index.html',
     ways: ['Entra en el Discord', 'Prueba tu juego', 'Traduce la app', 'Escribe código'],
     sections: ['inicio', 'que-hace', 'colabora', 'preguntas'],
     chapters: ['1 Os veis por el mapa', '2 ¿Te unes?', '3 Cada uno con su equipo', '4 La medalla es de los dos'],
     followers: 'en HeartGold y SoulSilver, con su Pokémon detrás',
     fans: 'Proyecto de fans, sin relación con Nintendo, Game Freak ni The Pokémon Company. No incluye ningún juego.',
     emotes: ['Exclamación', 'Pregunta', 'Corazón', 'Sonrisa', 'No', 'Sí', 'Puntos', 'Sueño'],
-    title: 'ss-link: juega a tu Pokémon de DS con amigos por internet',
+    title: 'ss-link: juega a tu Pokémon de DS, 3DS o GBA con amigos por internet',
     description: /^Cada uno juega su partida.*para Windows\.$/,
     locale: 'es_ES',
+    share: 'share-es.jpg',
   },
 };
 const ADDRESS = { en: SITE, es: `${SITE}es/` };
@@ -95,7 +99,8 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
       for (const url of [...all('[src]').map((e) => e.getAttribute('src')!), ...cssUrls.map((u) => up + u)]) if (url.startsWith(`${up}media/`)) used.add(url.slice(`${up}media/`.length));
       for (const id of SCENE_IDS) used.add(`${id}.mp4`);
       used.add(page.querySelector('meta[property="og:image"]')!.getAttribute('content')!.slice(`${SITE}media/`.length));
-      expect([...used].sort()).toEqual([...media].sort());
+      const other = WORDS[lang === 'en' ? 'es' : 'en'].share; // la imagen de compartir es una por idioma
+      expect([...used].sort()).toEqual(media.filter((file: string) => file !== other).sort());
     });
 
     test('solo la foto de la portada se pide al entrar; las demás, al acercarse', () => {
@@ -110,6 +115,7 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
     expect(all('.games li').map(text)).toEqual(is.games);
     const answer = all('.faq details').find((d) => text(d).includes(is.otherLanguage))!;
     expect(text(answer)).toContain(is.tested);
+    expect(text(answer)).toContain(is.everyLanguage);
   });
 
   describe('la descarga y los enlaces', () => {
@@ -132,8 +138,10 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
       const outside = all('a[href^="http"]').map((a) => a.getAttribute('href')!);
       for (const href of outside) expect(href.startsWith(REPO) || href === DISCORD, href).toBe(true);
       expect(outside).toContain(REPO);
-      expect(outside.filter((h) => h === `${REPO}#${is.install}`)).toHaveLength(2); // qué hacer si Windows no deja seguir
-      expect(readFileSync('../../README.md', 'utf8')).toContain(is.anchor);
+    });
+
+    test('si Windows no deja instalarla, dos enlaces llevan a ese apartado de la guía (que existe lo mira docs.test.mjs)', () => {
+      expect(all('a').filter((a) => a.getAttribute('href') === is.blocked)).toHaveLength(2);
     });
 
     test('las formas de ayudar llevan a algún sitio', () => {
@@ -145,13 +153,13 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
       const template = new URL(form).searchParams.get('template');
       expect(form).toBe(`${REPO}/issues/new?template=${template}`);
       expect(existsSync(`../../.github/ISSUE_TEMPLATE/${template}`), form).toBe(true);
-      expect(translate).toBe(`${REPO}/issues/354`);
+      expect(translate).toBe(`${REPO}/blob/main/CONTRIBUTING.md`);
       expect(new URL(code).searchParams.get('q')).toBe('is:open label:"good first issue"');
     });
 
     test('quien tiene el juego en otro idioma y ve que algo no va, tiene dónde contarlo', () => {
       const answer = all('.faq details').find((d) => text(d).includes(is.otherLanguage))!;
-      expect(answer.querySelector('a')?.getAttribute('href')).toBe(DISCORD);
+      expect(all('a', answer).map((a) => a.getAttribute('href'))).toEqual([DISCORD, is.gamesPage]);
     });
 
     test('cada enlace de dentro lleva a algo que existe', () => {
@@ -244,7 +252,7 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
     expect(page.querySelector('link[rel=canonical]')!.getAttribute('href')).toBe(address);
     expect(meta('og:url')).toBe(address);
     expect(meta('og:locale')).toBe(is.locale);
-    expect(meta('og:image')).toBe(`${SITE}media/share.jpg`);
+    expect(meta('og:image')).toBe(`${SITE}media/${is.share}`);
     expect(meta('og:image:alt')!.length).toBeGreaterThan(20);
     expect(meta('twitter:card')).toBe('summary_large_image');
   });
@@ -305,7 +313,7 @@ describe('las dos páginas son la misma', () => {
   });
 
   test('con los mismos enlaces de fuera y los mismos números en las tarjetas', () => {
-    const outside = (page: Document) => Array.from(page.querySelectorAll('a[href^="http"]:not([data-only] a)'), (a) => a.getAttribute('href')!.replace('#instalar', '#install'));
+    const outside = (page: Document) => Array.from(page.querySelectorAll('a[href^="http"]:not([data-only] a)'), (a) => a.getAttribute('href')!);
     expect(outside(en)).toEqual(outside(es));
     const numbers = (page: Document) => Array.from(page.querySelectorAll('.card'), (c) => text(c).match(/\d+/g));
     expect(numbers(en)).toEqual(numbers(es));
@@ -319,9 +327,11 @@ describe('las dos páginas son la misma', () => {
     expect(words.replaceAll('Pokémon', '')).not.toMatch(/[áéíóúñ¿¡«»]|\b(el|los|las|una|con|para|partida|juego|tu|que)\b/i);
   });
 
-  test('la inglesa avisa, junto a la descarga y en las preguntas, de que la app está en español, y también los clips', () => {
-    expect(text(en.querySelector('.intro small'))).toContain('The app is only in Spanish for now.');
-    expect(Array.from(en.querySelectorAll('.faq summary'), text)).toContain('Is the app in English?');
+  test('la inglesa dice en las preguntas que la app está en inglés, y avisa de que los clips están en español', () => {
+    const question = Array.from(en.querySelectorAll('.faq details')).find((d) => text(d.querySelector('summary')) === 'Is the app in English?');
+    expect(text(question!.querySelector('p'))).toMatch(/^Yes, in English and Spanish\./);
+    expect(text(en.body)).not.toMatch(/only (in|speaks) Spanish/);
+    expect(text(en.querySelector('.faq'))).not.toContain('Unirse'); // el botón también está en inglés
     expect(text(en.querySelector('.hint'))).toContain('recorded with the games in Spanish');
     expect(es.querySelector('[data-only]')).toBeNull();
   });

@@ -1,18 +1,18 @@
 # ss-link
 
-**Two saves. One shared world.** ss-link connects your DS Pokémon game with your friends' over the internet. Everyone plays their own save, you see each other on the map, and you battle side by side.
+**Two saves. One shared world.** ss-link connects your Pokémon game with your friends' over the internet. Everyone plays their own save, you see each other on the map, and you battle side by side.
 
 [![Two ss-link windows, Leo's and Ana's, showing the same moment in both games](https://ss-link-app.vercel.app/media/share.jpg)](https://ss-link-app.vercel.app/)
 
-**[See it in action](https://ss-link-app.vercel.app/)** · **[Download for Windows](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe)** · **[How to play](docs/playing.md)** · **[Discord](https://ss-link-app.vercel.app/discord)**
+**[See it in action](https://ss-link-app.vercel.app/)** · **[Download for Windows](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe)** · **[How to play](docs/playing.md)** · **[Supported games](docs/games.md)** · **[Discord](https://ss-link-app.vercel.app/discord)**
 
 - **See each other on the map.** Join the same room with a code, up to eight players, and your friends walk around in your game.
 - **Battle together.** When a trainer challenges your partner, you can jump in and fight the battle as a team. You can also battle each other.
 - **Share the story.** The badges your partner wins arrive in your save too.
 - **The guide is built in.** Which wild Pokémon and items are nearby, what each Pokémon will learn, and who you are up against.
-- **Plus what you expect from a good emulator:** speed from 0.5× to 5×, save states, controller support, widescreen and seven themes.
+- **Plus what you expect from a good emulator:** speed from 0.5× to 5×, save states, controller support, widescreen and eight themes.
 
-It works with Pokémon HeartGold, SoulSilver, Platinum, Diamond and Pearl, and with the Spanish versions of Black and White. **Pokémon X and Y** (3DS) are just starting: you can play, save and share a room where you see each other on the map, with each other's team and location, play the story as partners, battle trainers together, heal your team, keep wild Pokémon away and get instant text, and [the rest is on its way](docs/playing.md#pokemon-x-and-y). You need your own ROM: there are none here, and we won't tell you where to get one. This is a fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.
+It works with Pokémon HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black and White. **Pokémon X and Y** (3DS) are just starting: you can play, save and share a room where you see each other on the map, with each other's team and location, play the story as partners, battle trainers together, heal your team, keep wild Pokémon away and get instant text, and [the rest is on its way](docs/playing.md#pokemon-x-and-y). **Pokémon Emerald** (Game Boy Advance) has just arrived, in English and Spanish: you can play, save, and see your team, your opponent, the wild Pokémon and items around you and, in a room, your friends on the map with their teams, and [the rest is on its way](docs/playing.md#pokémon-emerald). [Check your game and language](docs/games.md). You need your own ROM: there are none here, and we won't tell you where to get one. This is a fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.
 
 **The app and the website are in English and Spanish.** The app follows your system's language, and you can change it in **Settings → Appearance**. If you'd like to add another one, [you can help](CONTRIBUTING.md). Your game can be in a different language.
 
@@ -26,15 +26,15 @@ For 64-bit Windows 10 or 11. All you need is your own ROM. Pokémon X and Y also
 2. Windows warns you that it doesn't know the publisher, because the app isn't digitally signed: click **More info → Run anyway**.
 3. The app installs and opens by itself. You'll find it on the desktop and in the Start menu.
 
-If Windows blocks it without giving you that option, you have *Smart App Control* turned on (Windows Security → App & browser control), which doesn't allow unsigned apps. Before turning it off, read what Windows says on that screen: on some versions you can't turn it back on without reinstalling the system.
-
-**New versions** download by themselves. When one is ready, the app tells you and uses it the next time you open it, or right away with **Reiniciar ahora** (restart now). Save inside the game first: anything not saved there is lost, just like turning off the console.
-
-**Uninstalling** (Settings → Apps) removes the app but keeps your saves in `%APPDATA%\ss-link\`. Some app files may be left in `%LOCALAPPDATA%\sslink\`; you can delete that folder, there are no saves in it.
+The guide explains [what to do if Windows blocks it](docs/playing.md#if-windows-blocks-it), and [how it updates and how to uninstall it](docs/playing.md#new-versions-and-uninstalling).
 
 ## What the app sends
 
-Each time you open a game, the installed app sends an anonymous notice to [PostHog](https://posthog.com), on servers in the EU, so we know how many people play and which games. It says which game it is, the app version and whether it's the first one that day. It has no name and no identifier that could tell one player from another, your IP address isn't stored, and nothing from your ROM or your save is sent. The rooms server only reports how many players and rooms there are and how busy it is, never codes, names or messages. There is no setting to turn this off. An app you build yourself sends nothing.
+Each time you open a game, the installed app sends an anonymous notice to [PostHog](https://posthog.com), on servers in the EU, so we know how many people play and which games. It says which game it is, the app version and whether it's the first one that day. It has no name and no identifier that could tell one player from another, your IP address isn't stored, and nothing from your ROM or your save is sent.
+
+If something goes wrong, the app also sends the error and which part of our code it happened in, or what didn't work (for example, a feature that isn't available in that game, or a file it couldn't open, without saying which), with the game and the app version. It removes file paths, the names of your games and saves, and your Windows user name from the error first.
+
+The rooms server only reports how many players and rooms there are and how busy it is, never codes, names or messages. There is no setting to turn this off. An app you build yourself sends nothing.
 
 ## Found a bug?
 
@@ -56,7 +56,7 @@ Every bit helps: testing your version of the game, translating or coding. [`CONT
 ```bash
 npm i -g pnpm      # once, if you don't have pnpm
 pnpm install       # also installs the git pre-commit and pre-push hooks
-pnpm fetch-core    # downloads the emulator cores (melonDS DS and Azahar) to cores/ (pinned versions, ADR 0016). To build your own: tools/core/*/LEEME.md
+pnpm fetch-core    # downloads the emulator cores (melonDS DS, Azahar and mGBA) to cores/ (pinned versions, ADR 0016). To build your own: tools/core/*/LEEME.md
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
@@ -66,14 +66,16 @@ To open the app: `pnpm --filter @ss-link/desktop start`. To test it without clic
 
 ## Project structure
 
-It's an Electron app with a hexagonal, plugin-based architecture: games, consoles and features can be added without touching the core. The emulators are libretro cores: melonDS DS for the DS and Azahar for the 3DS.
+It's an Electron app with a hexagonal, plugin-based architecture: games, consoles and features can be added without touching the core. The emulators are libretro cores: melonDS DS for the DS, Azahar for the 3DS and mGBA for the Game Boy Advance (not in the app yet).
 
 ```
 packages/
   core/                      the core: ports, capabilities, events, session (knows nothing about games)
   systems/nds/               Nintendo DS: memory map, ROM header and its files
   systems/3ds/               Nintendo 3DS: screens, memory, ROM header and its files
+  systems/gba/               Game Boy Advance: screen, memory and ROM header
   families/pokemon/          what all Pokémon games share: capabilities, Gen 4 codecs, network format
+  engines/pokemon-gen3/      Emerald: your live team, position, Pokédex, wild Pokémon, map items, current battle and friends on the map, with the game's own names, icons and moves, and instant text
   engines/pokemon-gen4/      HeartGold/SoulSilver, Platinum and Diamond/Pearl: code + versions/*.json (data for each version)
   engines/pokemon-gen5/      Black/White: friends on the map, the shared story, battles with a partner and against each other, experience sharing and the level cap, and what the app reads: team, position, Pokédex, names, icons, level-up moves, the current battle, wild Pokémon and map items; widescreen and instant text
   engines/pokemon-gen6/      X/Y: your live team and position, names, icons, wild Pokémon, map items, friends on the map, shared story, trainer battles with a partner, healing, Repel and instant text
@@ -86,9 +88,8 @@ packages/
   adapters/                  libretro-desktop, storage-fs, ui-bridge-electron, network-websocket (rooms)
 apps/desktop/                the Electron app (composition root: src/plugins.ts)
 apps/rooms-server/           rooms server: Cloudflare (Workers + Durable Objects) and local Node
-apps/site/                   the public website: one static page, no framework
+apps/site/                   the public website: static pages, no framework
 tools/                       layer rules, harness gate, pinned core, next release number, ADRs, two copies of the app for multiplayer testing, memory research
-videos/                      videos for social media, made with Remotion (own dependencies, not part of the app)
 docs/adr/                    architecture decisions
 ```
 
@@ -101,4 +102,4 @@ These are written in Spanish; a browser or AI translation is enough to follow th
 
 ## License
 
-GPLv3 (so is the melonDS DS core).
+GPLv3. The emulator cores keep their own licenses: melonDS DS and Azahar are GPLv3, mGBA is MPL-2.0.
