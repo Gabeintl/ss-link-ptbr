@@ -202,7 +202,7 @@ export const en: Texts = {
     systemLanguage: 'Igual ao do sistema',
     languageNextTime: 'As mensagens do jogo aberto vão mudar na próxima vez em que você abrir um jogo.',
     theme: 'Tema',
-    themes: { night: 'Noturno', silver: 'Prateado', coal: 'Carbono', forest: 'Floresta', grape: 'Bordô', paper: 'Papiro', sky: 'Aero' },
+    themes: { night: 'Noturno', silver: 'Prateado', coal: 'Carbono', forest: 'Floresta', grape: 'Bordô', paper: 'Creme', sky: 'Aero' },
     column: 'Coluna',
     showColumn: 'Mostrar a coluna',
     hint: 'Cada painel aparece quando tem algo para mostrar. Perguntas do seu parceiro aparecem mesmo se você ocultar a sala.',
