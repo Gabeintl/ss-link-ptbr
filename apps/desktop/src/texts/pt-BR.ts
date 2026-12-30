@@ -1,6 +1,6 @@
 import type { Texts } from './es';
 
-export const en: Texts = {
+export const ptBR: Texts = {
   cancel: 'Cancelar',
   notNow: 'Mais tarde',
   restartNow: 'Reiniciar agora',
@@ -350,7 +350,7 @@ export const en: Texts = {
     reconnecting: (seconds) => `Conexão perdida. Tente novamente em ${seconds} s…`,
     refused: {
       'client-too-old': 'Sua versão do ss-link é antiga demais para o servidor de salas: atualize o programa.',
-      'server-too-old': 'O servidor de salas é mais antigo que o seu programa: ele precisa ser atualizada.',
+      'server-too-old': 'O servidor de salas é mais antigo que o seu programa: ele precisa ser atualizado.',
       'room-full': 'A sala está cheia (cabem 8 jogadores).',
       'bad-code': "O código da sala não é válido.",
       'bad-name': "O servidor não aceita esse nome.",
