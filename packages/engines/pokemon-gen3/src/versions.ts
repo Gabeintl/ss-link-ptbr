@@ -14,11 +14,23 @@ export const ADDRESSES = [
   'mapHeader',
   /** Las rutinas que lleva el juego en cada momento. */
   'main',
+  /** El equipo rival, o los dos: con dos entrenadores, el del segundo empieza en el cuarto hueco. */
+  'enemyParty',
+  /** Qué clase de combate es, a bits. */
+  'battleFlags',
+  /** De cada combatiente, su hueco en el equipo y su puesto en el campo. */
+  'battlerSlots', 'battlerPositions',
+  /** Los datos con los que se calcula el combate, de cada combatiente. */
+  'battlers',
+  /** El número de los dos entrenadores rivales. */
+  'opponents',
 ] as const;
 export type Address = (typeof ADDRESSES)[number];
 
 /** Las tablas de la ROM que no están en su cabecera de los datos (`cartridge`, en `game.ts`). */
 export const TABLES = [
+  /** Los entrenadores. */
+  'trainers',
   /** Lo que aprende cada especie por nivel. */
   'learnsets',
   /** Lo que cuenta el juego de cada movimiento, desde el 1. */
