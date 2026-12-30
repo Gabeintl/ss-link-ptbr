@@ -5,7 +5,7 @@ export const ptBR: Texts = {
   level: (n) => `Nv. ${n}`,
   trainer: 'Treinador',
   settings: {
-    title: 'Adversário em combate',
+    title: 'Adversário em batalha',
     help: 'Quais dados do adversário o painel mostra durante uma batalha.',
     wild: { title: 'Pokémon selvagens', fields: 'Dados dos Pokémon selvagens' },
     trainers: { title: 'Treinadores', fields: 'Dados dos treinadores' },
