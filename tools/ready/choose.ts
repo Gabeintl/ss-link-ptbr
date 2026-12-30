@@ -21,6 +21,9 @@ const GBA = EMERALD.flatMap((code) => on(code, 'gba', 'partida-gba', 'estados-gb
 /** La partida, los estados y la hora, con el motor de la app. */
 const GBA_APP = EMERALD.flatMap((code) => on(code, 'partida-gba', 'estados-gba', 'hora-gba'));
 
+/** Lo que lee el motor de Esmeralda, jugando desde cero. */
+const EMERALD_ENGINE = EMERALD.flatMap((code) => on(code, 'equipo-gba'));
+
 /** Lo principal de cada juego, para lo que lo toca todo. */
 const GENERAL = {
   [HG]: on(HG, 'ganar', 'salvaje', 'sala', 'overworld', 'story', 'saves', 'names'),
@@ -94,6 +97,9 @@ const RULES: Rule[] = [
   { files: /^(tools\/systems\.|tools\/gba-save\/|tools\/headless\/plan-esmeralda|packages\/systems\/gba\/|packages\/adapters\/libretro-desktop\/src\/mgba)/, tests: GBA },
   { files: /^tools\/headless\//, tests: GBA, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
   { files: /^tools\/free-memory\//, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
+
+  // 3.ª generación.
+  { files: /^(tools\/emerald|packages\/engines\/pokemon-gen3|packages\/families\/pokemon\/src\/gen3)\//, tests: EMERALD_ENGINE },
 
   // 4.ª generación.
   { files: at(GEN4_SRC, '(rematch/|games/[^/]+/rematch|testing/rematch)'), tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(PT, 'revancha', 'revancha-mas'), ...on(DP, 'revancha', 'revancha-mas')], look: LOOK.leaders },
